@@ -344,27 +344,33 @@ const SRCNAME=t=>t.startsWith("iv")?"Icy Veins":t.startsWith("wh")?"Wowhead":t==
 const listFr=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+L(" et "," and ")+a[a.length-1];
 const f1=n=>dec(Math.round(n*10)/10);
 let RECOSTAT={n:0,agree:0};
+const setNm=id=>{ const x=setOf(id); return x&&x.name||""; };
 function computeReco(){
   const pre=SETS.map(s=>s.k).filter(k=>k!=="reco"&&!k.startsWith("raid")&&SRCNAME(k));
   const srcOf=i=>[...new Set(i.tags.filter(t=>pre.includes(t)).map(SRCNAME))];
-  ITEMS.forEach(i=>{ i.tags=i.tags.filter(t=>t!=="reco"); i.why=""; i.srcs=srcOf(i); });
+  ITEMS.forEach(i=>{ i.tags=i.tags.filter(t=>t!=="reco"); i.why=""; i.swap=null; i.srcs=srcOf(i); });
   const cmp=(a,b)=>b.srcs.length-a.srcs.length||((sc(b.id)??-1)-(sc(a.id)??-1))||a.pos-b.pos;
   const cands=s=>(BYSLOT[s]||[]).filter(i=>i.srcs.length).sort(cmp);
   RECOSTAT={n:0,agree:0};
   const choose=(s,cap)=>{
     const c=cands(s); if(!c.length) return [];
     const all=[...new Set(c.flatMap(i=>i.srcs))], picks=c.slice(0,cap);
+    /* Same set, same slot, another variant with a clearly better score for this spec: the guides cite the set piece, the best variant is the one to wear (set bonus unchanged). */
+    picks.forEach((i,x)=>{ const st=setNm(i.id), si=sc(i.id); if(!st||si==null) return;
+      const alt=(BYSLOT[s]||[]).filter(o=>o!==i&&!picks.includes(o)&&o.id&&setNm(o.id)===st&&sc(o.id)!=null&&sc(o.id)>si+0.5).sort((p,q)=>sc(q.id)-sc(p.id))[0];
+      if(alt){ alt.srcs=i.srcs.slice(); alt.swap=[i.n,si]; picks[x]=alt; } });
     picks.forEach((i,x)=>{
       i.tags.push("reco"); RECOSTAT.n++;
       const rest=c.filter(o=>!picks.includes(o)), next=rest[0], si=sc(i.id);
       let w;
       if(i.srcs.length===all.length&&all.length>1){ w=L("Les "+all.length+" sources la retiennent ("+listFr(all)+").","All "+all.length+" sources pick it ("+listFr(all)+")."); RECOSTAT.agree++; }
       else if(all.length===1){ w=L("Seule source pour cet emplacement : "+all[0]+".","Only source for this slot: "+all[0]+"."); RECOSTAT.agree++; }
-      else w=L("Retenue par "+listFr(i.srcs)+".","Picked by "+listFr(i.srcs)+".");
+      else w=i.swap?L("Set retenu par "+listFr(i.srcs)+".","Set picked by "+listFr(i.srcs)+"."):L("Retenue par "+listFr(i.srcs)+".","Picked by "+listFr(i.srcs)+".");
       const others=all.filter(a=>!i.srcs.includes(a)).map(a=>{ const o=rest.filter(r=>r.srcs.includes(a)).slice(0,2); return o.length?a+L(" préfère "," prefers ")+o.map(r=>r.n+(sc(r.id)!=null?" ("+f1(sc(r.id))+")":"")).join(L(" ou "," or ")):""; }).filter(Boolean);
       if(others.length) w+=" "+others.join(L(" ; ","; "))+".";
-      if(next&&next.srcs.length===i.srcs.length&&si!=null&&sc(next.id)!=null&&(i.srcs.length<all.length||all.length===1)) w+=L(" Départagée par le score de stats : "," Tie broken by stat score: ")+f1(si)+L(" contre "," vs ")+f1(sc(next.id))+L(" pour "," for ")+next.n+".";
+      if(!i.swap&&next&&next.srcs.length===i.srcs.length&&si!=null&&sc(next.id)!=null&&(i.srcs.length<all.length||all.length===1)) w+=L(" Départagée par le score de stats : "," Tie broken by stat score: ")+f1(si)+L(" contre "," vs ")+f1(sc(next.id))+L(" pour "," for ")+next.n+".";
       else if(si!=null){ const hi=rest.filter(r=>sc(r.id)!=null&&sc(r.id)>si+0.5).sort((a,b)=>sc(b.id)-sc(a.id))[0]; if(hi) w+=" "+hi.n+L(" a un meilleur score de stats ("," has a better stat score (")+f1(sc(hi.id))+L(" contre "," vs ")+f1(si)+L("), mais ","), but ")+(hi.srcs.length<i.srcs.length?L("moins de sources le citent","fewer sources list it"):L("les guides le classent après","the guides rank it lower"))+L(" : le score ignore les bonus de set et les effets à l'utilisation.",": the score ignores set bonuses and on-use effects."); }
+      if(i.swap){ w+=L(" Les guides citent "+i.swap[0]+", la variante du même set prévue pour une autre spécialisation ; celle-ci a un meilleur score ici ("+f1(si)+" contre "+f1(i.swap[1])+") et compte pour le même bonus de set."," The guides list "+i.swap[0]+", the variant of the same set meant for another spec; this one scores better here ("+f1(si)+" vs "+f1(i.swap[1])+") and counts for the same set bonus."); }
       i.why=w;
     });
     return picks;
