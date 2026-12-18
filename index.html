@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>WoW Forever gear planner</title>
+<meta name="claude:search" content="Level 60 gear plan for WoW Forever, all classes and specs. Paste an export from the WowSims Exporter addon or tick your pieces, and the page ranks dungeons by number of pieces or by biggest gain. Pre-raid and raid lists from Icy Veins, Wowhead and Timesaver, GearQuest scores, drop chances, Auction House prices, item tooltips. Light and dark mode. English and French. Gear planner, BiS tracker.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout : en-tête avec cible + progression, onglets, puis cartes en grille 2 colonnes (fiche de personnage) ou cartes de lieux classées. */
+:root{
+  /* Clair par défaut ; le sombre reprend les mêmes noms. Une teinte par onglet dans les deux modes. */
+  --bg:#f3f2f7; --surface:#ffffff; --surface2:#eceaf3; --ink:#1c1830; --muted:#5d5876; --line:#d8d4e6;
+  --accent:#5b4bd6; --accent-soft:#e6e2fb; --on-accent:#ffffff; --gold:#8a5a00; --gold-soft:#fbefcf; --ok:#1c7c47; --ok-soft:#dcf3e5; --raid:#b8324f; --raid-soft:#fbe1e7;
+  --q2:#1a8a2a; --q3:#1c64c8; --q4:#8a35cf; --pos:#b3541a; --pos-soft:#fbe6d6; --tcmix:50%; --shadow:0 4px 18px rgba(40,30,80,.10); --pdbg:#ffffff;
+  --display:"Cinzel",Georgia,"Times New Roman",serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+:root[data-mode="dark"]{
+  --bg:#14111f; --surface:#1d1930; --surface2:#231e39; --ink:#ece9f6; --muted:#a39dbd; --line:#342d4f;
+  --accent:#a59df8; --accent-soft:#2b2553; --on-accent:#14111f; --gold:#e6b655; --gold-soft:#3a2f17; --ok:#74d39d; --ok-soft:#173526; --raid:#f291a6; --raid-soft:#3d1c26;
+  --q2:#3fe04a; --q3:#4a9eff; --q4:#c77dff; --pos:#ff9d5c; --pos-soft:rgba(255,157,92,.16); --tcmix:100%; --shadow:0 6px 24px rgba(0,0,0,.35); --pdbg:#0b0b10;
+  color-scheme:dark;
+}
+.up{display:grid;grid-template-columns:40px minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1fr);gap:6px 14px;align-items:start;padding:10px 14px;border-top:1px solid var(--line)}
+.upc{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.stepn{display:inline-grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;margin-right:8px;font-family:var(--body);font-size:.9em}
+@media(max-width:700px){.up{grid-template-columns:40px minmax(0,1fr)} .up>:nth-child(n+3){grid-column:2}}
+header.top{position:relative}
+.home{max-width:680px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.homestep{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.homestep .upc{gap:8px}
+.homestep input{font:inherit;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;min-width:0}
+.homestep .btn.primary{font-size:1.05rem;padding:10px 22px}
+.topbar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+.picker{position:relative;z-index:20}
+.modebtn{font:inherit;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+.modebtn:hover{border-color:var(--accent)}
+.picker summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+.picker summary::-webkit-details-marker{display:none}
+.picker summary::after{content:"▾";color:var(--muted)}
+.picker[open] summary{border-color:var(--accent)}
+.picker .dot,.menu .dot{width:10px;height:10px;border-radius:50%;background:var(--cc,#9482c9);flex:none;box-shadow:0 0 0 1px var(--line)}
+.picker .menu{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;max-height:70vh;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--shadow)}
+.menu .cls{display:flex;align-items:center;gap:8px;padding:8px 8px 4px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.menu button{font:inherit;text-align:left;color:var(--ink);background:none;border:0;border-radius:7px;padding:7px 10px 7px 26px;cursor:pointer}
+.menu button:hover{background:var(--surface2)}
+.menu button[aria-current="true"]{color:var(--accent);font-weight:700}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-size:1.7rem;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:1.15rem;margin:0;text-wrap:balance}
+h3{font-size:.95rem;margin:0}
+p{margin:0}
+a{color:var(--accent)}
+.lede{color:var(--muted);max-width:68ch}
+.eyebrow{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+header.top{display:flex;flex-direction:column;gap:8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.status{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:start}
+.status>div{min-width:0;display:flex;flex-direction:column;gap:6px}
+select{font:inherit;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;max-width:100%;width:100%}
+.big{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.big small{font-size:.8rem;font-weight:500;color:var(--muted)}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line);padding:10px 0;position:sticky;top:0;z-index:10;background:var(--bg)}
+.tabs button{font:inherit;font-weight:600;color:var(--muted);background:none;border:1px solid transparent;border-radius:7px;padding:7px 12px;cursor:pointer}
+.tabs button:hover{color:var(--ink);background:var(--surface)}
+.tabs{border-bottom-color:var(--accent)}
+.tabs button{color:color-mix(in srgb,var(--tc) var(--tcmix),var(--ink));background:var(--surface);border-color:color-mix(in srgb,var(--tc) 45%,var(--line));border-radius:999px}
+.tabs button::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:7px}
+.tabs button:hover{color:color-mix(in srgb,var(--tc) var(--tcmix),var(--ink));background:color-mix(in srgb,var(--tc) 16%,var(--surface))}
+.tabs button[aria-selected="true"]{color:#0d0d12;background:var(--tc);border-color:var(--tc)}
+.tabs button[aria-selected="true"]::before{background:#0d0d12}
+h2{color:var(--accent)}
+.panel.status{border-top:3px solid var(--accent)}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sechead{display:flex;flex-direction:column;gap:4px}
+.doll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.cards.wide{grid-template-columns:minmax(0,1fr)}
+/* Fiche de personnage : suit le thème, avec les couleurs de qualité du jeu */
+.pd{--tb:var(--pdbg);--tl:var(--line);--tw:var(--ink);--tm:var(--muted);--tg:var(--ok);--ty:var(--gold);--q1:var(--ink);
+  background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--accent) 12%,var(--pdbg)) 0%,var(--pdbg) 65%);border:1px solid var(--line);border-radius:12px;padding:18px 16px;color:var(--tw);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;box-shadow:var(--shadow)}
+.pdcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pi{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.pi.done{opacity:.5}
+.pi .tx{gap:3px}
+.pdcol.r .pi,.pdbot .pi.rev{flex-direction:row-reverse;text-align:right}
+.pdcol.r .pi .tx,.pdbot .pi.rev .tx{align-items:flex-end}
+.pdbot{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;border-top:1px solid var(--tl);padding-top:14px}
+.pd .ic{width:48px;height:48px;border-width:2px;border-color:var(--tl);background-color:var(--surface2)}
+.pd .ic.q2{border-color:var(--q2)} .pd .ic.q3{border-color:var(--q3)} .pd .ic.q4{border-color:var(--q4)}
+.pd .nm{color:var(--q1)} .pd .nm.q2{color:var(--q2)} .pd .nm.q3{color:var(--q3)} .pd .nm.q4{color:var(--q4)}
+.pd .sub{color:var(--tm)} .pd .sub b{color:var(--tw)} .pd .ench{color:var(--tg)}
+.pd .pos2{color:var(--tm)}
+.pd .slotlab{color:var(--tm)}
+.linkbox{display:flex;flex-direction:column;gap:8px}
+.linkrow{display:flex;flex-wrap:wrap;gap:8px}
+.linkrow input{flex:1 1 320px;min-width:0;font:inherit;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;align-self:flex-start}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.own{font-size:.76rem;color:var(--tm);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.own input{width:15px;height:15px;accent-color:var(--q4);margin:0}
+.loc{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0;box-shadow:var(--shadow)}
+.loc.best{border-color:var(--gold);border-width:2px}
+.lochead{padding:12px 14px;display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--line)}
+.locrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.locrow h3{min-width:0}
+.count{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.count small{font-weight:500;color:var(--muted)}
+.locnote{font-size:.8rem;color:var(--muted)}
+.boss{padding:8px 14px 2px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.items{display:flex;flex-direction:column;padding:2px 6px 8px}
+.it{display:grid;grid-template-columns:auto 40px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;border-radius:8px}
+.doll .it{background:var(--surface);border:1px solid var(--line);padding:9px 10px}
+.it.done,.alt.done{opacity:.5}
+.alt{display:grid;grid-template-columns:auto 40px minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1fr);gap:6px 14px;align-items:start;padding:10px 8px;border-top:1px solid var(--line)}
+.alt:first-child{border-top:0}
+.alt input{width:17px;height:17px;accent-color:var(--accent);margin:11px 0 0;cursor:pointer}
+.st{font-size:.8rem;overflow-wrap:anywhere}
+.st.eq{color:var(--ok)} .st.no{color:var(--gold)}
+/* Listes d'objets : noms à la couleur de qualité ; en sombre, fond noir du jeu */
+:root[data-mode="dark"] .game{--surface:#0b0b10;--surface2:#000;--ink:#f1eefb;--ok:#3fe04a;--gold:#ffd45e;--gold-soft:#3a2f17;--ok-soft:#123a18;color:var(--ink)}
+.nm.q2{color:var(--q2)} .nm.q3{color:var(--q3)} .nm.q4{color:var(--q4)}
+.game .ic{border-width:2px} .ic.q2{border-color:var(--q2)} .ic.q3{border-color:var(--q3)} .ic.q4{border-color:var(--q4)}
+@media (max-width:760px){ .alt{grid-template-columns:auto 40px minmax(0,1fr)} .alt>.tx:nth-child(n+4){grid-column:3} }
+.it.target .nm{color:var(--gold)}
+.ic{width:40px;height:40px;border-radius:6px;border:1px solid var(--line);background:var(--surface2) center/cover no-repeat;display:block;flex:none}
+.it input{width:17px;height:17px;accent-color:var(--accent);margin:0;cursor:pointer}
+.tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.nm{font-weight:600;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.nm:hover{text-decoration:underline}
+.pos{display:inline-block;font-size:.78rem;font-weight:700;color:var(--pos);background:var(--pos-soft);padding:1px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+.pos.p1{color:#1a1408;background:#ffd45e}
+.pos2{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.sub{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.sub b{color:var(--ink);font-weight:600}
+.ench{font-size:.76rem;color:var(--ok)}
+.bd{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}
+.b{font-size:.66rem;font-weight:700;letter-spacing:.03em;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.b.t{background:var(--gold-soft);color:var(--gold);border-color:transparent}
+.b.r{background:var(--raid-soft);color:var(--raid);border-color:transparent}
+.b.g{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.b.a{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.slotlab{font-size:.68rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.empty{color:var(--muted);font-size:.85rem;padding:10px 14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted)}
+.foot{font-size:.78rem;color:var(--muted);max-width:75ch;display:flex;flex-direction:column;gap:6px}
+.reset{font:inherit;font-size:.78rem;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer;align-self:flex-start}
+/* Bulle d'objet : toujours sombre, comme en jeu, quel que soit le thème */
+.tip{--tb:#0d0b1a;--tl:#4a4370;--tw:#f1eefb;--tm:#a8a2c2;--tg:#3fe04a;--ty:#ffd45e;--q2:#3fe04a;--q3:#4a9eff;--q4:#c77dff;
+  position:fixed;z-index:50;left:0;top:0;width:max-content;max-width:min(330px,calc(100vw - 24px));background:var(--tb);color:var(--tw);border:1px solid var(--tl);border-radius:8px;padding:10px 12px;font-size:.8rem;line-height:1.4;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:1px}
+/* Sans cette règle, display:flex ci-dessus l'emporte sur l'attribut hidden et la bulle ne disparaît jamais */
+.tip[hidden]{display:none!important}
+[hidden]{display:none!important}
+.tip .tn{font-weight:700;font-size:.9rem}
+.tip .q2{color:var(--q2)} .tip .q3{color:var(--q3)} .tip .q4{color:var(--q4)}
+.tip .two{display:flex;justify-content:space-between;gap:16px}
+.tip .gr{color:var(--tg)} .tip .mu{color:var(--tm)} .tip .ye{color:var(--ty)}
+.tip .src{margin-top:6px;padding-top:6px;border-top:1px solid var(--tl);color:var(--tm)}
+@media (max-width:760px){ .status,.doll,.cards,.pd,.pdbot{grid-template-columns:minmax(0,1fr)} h1{font-size:1.4rem}
+  .pdcol.r .pi,.pdbot .pi.rev{flex-direction:row;text-align:left} .pdcol.r .pi .tx,.pdbot .pi.rev .tx{align-items:flex-start} .pdbot{grid-column:auto} }
+
+/* Zone de collage de l'export WowSims */
+textarea{font:inherit;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;min-width:0;min-height:84px;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Tri des donjons, gains et pertes */
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-weight:600;font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.gp{color:var(--ok)} .gn{color:var(--muted)}
+.why{font-style:italic;max-width:46ch} .linkbox a.btn{text-decoration:none}
+details{font-size:.8rem;color:var(--muted)} details summary{cursor:pointer;font-weight:600}
+
+/* Structure : colonne de gauche fixe (classe, pages, progression), contenu à droite ; sur petit écran la colonne passe en haut et les pages en onglets soulignés */
+.app{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));align-items:start}
+.side{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.brand{display:flex;flex-direction:column;gap:2px}
+.brand strong{font-family:var(--display);font-size:1.25rem;line-height:1.2}
+.side .picker summary{display:flex;justify-content:space-between;border-radius:10px;padding:9px 12px}
+.side .picker summary span:last-of-type{flex:1}
+.side .picker .menu{left:0;right:0}
+.side .tabs{flex-direction:column;flex-wrap:nowrap;gap:2px;position:static;border:0;padding:0;background:none}
+.side .tabs button,.side .tabs button:hover{display:block;width:100%;text-align:left;color:var(--ink);background:none;border:0;border-left:3px solid transparent;border-radius:0 8px 8px 0;padding:9px 12px;font-weight:500}
+.side .tabs button::before{display:none}
+.side .tabs button:hover{background:var(--surface2)}
+.side .tabs button[aria-selected="true"]{color:var(--accent);background:var(--accent-soft);border-left-color:var(--accent);font-weight:700}
+.sidecard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow)}
+.sidecard .eyebrow:not(:first-child){margin-top:8px}
+.panel>.sub,.panel>.eyebrow{display:block}
+.panel>.sub+.sub{margin-top:4px}
+.side .modebtn{align-self:flex-start}
+@media (max-width:980px){
+  .app{grid-template-columns:minmax(0,1fr);gap:16px}
+  .side{position:static}
+  .side .tabs{flex-direction:row;overflow-x:auto;border-bottom:1px solid var(--line);gap:0}
+  .side .tabs button,.side .tabs button:hover{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 12px}
+  .side .tabs button[aria-selected="true"]{background:none;border-bottom-color:var(--accent)}
+}
+</style>
+<script>try{var m=JSON.parse(localStorage.getItem("ps-mode")||'""')||document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.mode=m}catch(e){}</script>
+</head><body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="eyebrow" data-fr="WoW Forever · patch 1.60.1 · Alliance · niveau 60">WoW Forever · patch 1.60.1 · Alliance · level 60</span><strong data-fr="Plan de stuff">Gear plan</strong></div>
+    <details class="picker" id="picker">
+      <summary><span class="dot" id="pickdot"></span><span id="picklab" data-fr="Chaman · Élémentaire">Shaman · Elemental</span></summary>
+      <div class="menu" id="pickmenu"></div>
+    </details>
+    <nav class="tabs" role="tablist" id="tabs" aria-label="Pages"></nav>
+    <section class="sidecard" aria-label="Target and progress" data-fr-aria="Cible et progression">
+      <span class="eyebrow" data-fr="Pré-BiS recommandé">Recommended pre-raid BiS</span>
+      <span class="big" id="prog"></span>
+      <div class="meter"><i id="progbar"></i></div>
+      <span class="eyebrow" data-fr="Meilleur run maintenant">Best run right now</span>
+      <strong id="bestrun"></strong>
+      <span class="sub" id="bestsub"></span>
+      <select id="setsel" hidden aria-hidden="true" tabindex="-1"></select><span id="setdesc" hidden></span>
+    </section>
+    <button class="modebtn" id="modebtn" type="button" data-fr="Mode sombre">Dark mode</button>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <h1 id="h1" data-fr="Plan de stuff">Gear plan</h1>
+      <span class="sub" id="pickmsg" role="status"></span>
+    </header>
+    <main id="view" class="sec"></main>
+    <footer class="foot">
+    <p id="srcp" data-fr="Sources : &lt;a href=&quot;https://www.icy-veins.com/wow-forever/affliction-warlock-ranged-dps-pve-gear-best-in-slot&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Icy Veins&lt;/a&gt; (Abide, mis à jour le 12/12/2026 — listes pré-raid « complet » et « abordable », pas encore de liste raid) et &lt;a href=&quot;https://www.wowhead.com/forever/guide/classes/warlock/affliction/bis-gear&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Wowhead&lt;/a&gt; (Zephan, mis à jour le 16/12/2026 — classement par simulation, raids inclus). Les notes Wowhead comparent chaque objet au BiS raid : BiS ≤ 0,1 % de DPS d'écart, Excellent ≤ 0,4 %, Bon ≤ 0,8 %, Optionnel ≤ 1,5 %.">Sources: <a href="https://www.icy-veins.com/wow-forever/affliction-warlock-ranged-dps-pve-gear-best-in-slot" target="_blank" rel="noopener">Icy Veins</a> (Abide, updated 12 Dec 2026 — “full” and “budget” pre-raid lists, no raid list yet) and <a href="https://www.wowhead.com/forever/guide/classes/warlock/affliction/bis-gear" target="_blank" rel="noopener">Wowhead</a> (Zephan, updated 16 Dec 2026 — simulation ranking, raids included). Wowhead ratings compare each item to raid BiS: BiS ≤ 0.1% DPS behind, Great ≤ 0.4%, Good ≤ 0.8%, Optional ≤ 1.5%.</p>
+    <p data-fr="Noms d'objets en anglais, comme dans les guides. Chaque icône ouvre la fiche Wowhead. Les cases cochées et l'équipement importé sont gardés dans ce navigateur uniquement.">Item names are in English, as in the guides. Each icon opens the Wowhead page. Ticked boxes and imported gear are kept in this browser only.</p>
+    <p data-fr="La liste Timesaver et les scores de l'addon GearQuest complètent les guides. Page reprise et retravaillée à partir du plan de stuff d'un ami.">The Timesaver list and the GearQuest addon scores complement the guides. Page adapted and reworked from a friend's gear plan.</p>
+    <button class="reset" id="reset" type="button" data-fr="Tout décocher">Uncheck all</button>
+    <button class="btn" id="langbtn" type="button" lang="fr">Français</button>
+  </footer>
+  </div>
+</div>
+<script src="app.js"></script>
+</body></html>
